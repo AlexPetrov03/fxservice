@@ -1,4 +1,4 @@
-package com.example.fxservice.provider;
+package com.example.fxservice.error;
 
 /**
  * Raised when the external FX provider is unavailable, times out, or returns an

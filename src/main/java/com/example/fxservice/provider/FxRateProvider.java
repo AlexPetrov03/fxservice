@@ -1,5 +1,8 @@
 package com.example.fxservice.provider;
 
+import com.example.fxservice.error.CurrencyNotSupportedException;
+import com.example.fxservice.error.RateProviderException;
+
 import java.math.BigDecimal;
 
 /**

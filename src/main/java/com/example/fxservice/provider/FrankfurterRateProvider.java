@@ -2,6 +2,9 @@ package com.example.fxservice.provider;
 
 import java.math.BigDecimal;
 import java.util.Map;
+
+import com.example.fxservice.error.CurrencyNotSupportedException;
+import com.example.fxservice.error.RateProviderException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;

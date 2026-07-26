@@ -1,4 +1,4 @@
-package com.example.fxservice.provider;
+package com.example.fxservice.error;
 
 import lombok.Getter;
 
