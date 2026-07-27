@@ -57,4 +57,23 @@ public class Conversion {
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
+
+    public Conversion(
+            String transactionId,
+            String clientId,
+            String sourceCurrency,
+            BigDecimal sourceAmount,
+            String targetCurrency,
+            BigDecimal targetAmount,
+            BigDecimal rate,
+            Instant createdAt) {
+        this.transactionId = transactionId;
+        this.clientId = clientId;
+        this.sourceCurrency = sourceCurrency;
+        this.sourceAmount = sourceAmount;
+        this.targetCurrency = targetCurrency;
+        this.targetAmount = targetAmount;
+        this.rate = rate;
+        this.createdAt = createdAt;
+    }
 }

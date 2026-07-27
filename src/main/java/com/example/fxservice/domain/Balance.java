@@ -42,7 +42,6 @@ public class Balance {
     @Column(name = "amount", nullable = false, precision = 19, scale = 4)
     private BigDecimal amount;
 
-    // Custom constructor if you want to instantiate without passing 'id'
     public Balance(String clientId, String currency, BigDecimal amount) {
         this.clientId = clientId;
         this.currency = currency;

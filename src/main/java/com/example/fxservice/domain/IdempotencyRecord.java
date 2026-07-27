@@ -53,4 +53,19 @@ public class IdempotencyRecord {
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
+
+    public IdempotencyRecord(
+            String idempotencyKey,
+            String clientId,
+            String transactionId,
+            String requestFingerprint,
+            String responseBody,
+            Instant createdAt) {
+        this.idempotencyKey = idempotencyKey;
+        this.clientId = clientId;
+        this.transactionId = transactionId;
+        this.requestFingerprint = requestFingerprint;
+        this.responseBody = responseBody;
+        this.createdAt = createdAt;
+    }
 }
