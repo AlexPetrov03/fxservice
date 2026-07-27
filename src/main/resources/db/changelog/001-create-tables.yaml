@@ -1,0 +1,180 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-client
+      author: fxservice
+      changes:
+        - createTable:
+            tableName: client
+            columns:
+              - column:
+                  name: id
+                  type: varchar(64)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: name
+                  type: varchar(255)
+              - column:
+                  name: created_at
+                  type: timestamp
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: 001-create-balance
+      author: fxservice
+      changes:
+        - createTable:
+            tableName: balance
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: client_id
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: currency
+                  type: char(3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: amount
+                  type: numeric(19, 4)
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: balance
+            columnNames: client_id, currency
+            constraintName: uq_balance_client_currency
+        - addForeignKeyConstraint:
+            baseTableName: balance
+            baseColumnNames: client_id
+            referencedTableName: client
+            referencedColumnNames: id
+            constraintName: fk_balance_client
+
+  - changeSet:
+      id: 001-create-conversion
+      author: fxservice
+      changes:
+        - createTable:
+            tableName: conversion
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: transaction_id
+                  type: varchar(36)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uq_conversion_transaction_id
+              - column:
+                  name: client_id
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: source_currency
+                  type: char(3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: source_amount
+                  type: numeric(19, 4)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: target_currency
+                  type: char(3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: target_amount
+                  type: numeric(19, 4)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: rate
+                  type: numeric(19, 8)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: conversion
+            indexName: idx_conversion_client
+            columns:
+              - column:
+                  name: client_id
+        - createIndex:
+            tableName: conversion
+            indexName: idx_conversion_created_at
+            columns:
+              - column:
+                  name: created_at
+
+  - changeSet:
+      id: 001-create-idempotency-record
+      author: fxservice
+      changes:
+        - createTable:
+            tableName: idempotency_record
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: idempotency_key
+                  type: varchar(128)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: client_id
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: transaction_id
+                  type: varchar(36)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: request_fingerprint
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: response_body
+                  type: clob
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: idempotency_record
+            columnNames: client_id, idempotency_key
+            constraintName: uq_idempotency_client_key

@@ -1,0 +1,70 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-seed-clients
+      author: fxservice
+      changes:
+        - insert:
+            tableName: client
+            columns:
+              - column:
+                  name: id
+                  value: CLIENT-001
+              - column:
+                  name: name
+                  value: Demo Client One
+              - column:
+                  name: created_at
+                  valueComputed: CURRENT_TIMESTAMP
+        - insert:
+            tableName: client
+            columns:
+              - column:
+                  name: id
+                  value: CLIENT-002
+              - column:
+                  name: name
+                  value: Demo Client Two
+              - column:
+                  name: created_at
+                  valueComputed: CURRENT_TIMESTAMP
+
+  - changeSet:
+      id: 002-seed-balances
+      author: fxservice
+      changes:
+        - insert:
+            tableName: balance
+            columns:
+              - column:
+                  name: client_id
+                  value: CLIENT-001
+              - column:
+                  name: currency
+                  value: USD
+              - column:
+                  name: amount
+                  valueNumeric: 10000.0000
+        - insert:
+            tableName: balance
+            columns:
+              - column:
+                  name: client_id
+                  value: CLIENT-001
+              - column:
+                  name: currency
+                  value: EUR
+              - column:
+                  name: amount
+                  valueNumeric: 8000.0000
+        - insert:
+            tableName: balance
+            columns:
+              - column:
+                  name: client_id
+                  value: CLIENT-002
+              - column:
+                  name: currency
+                  value: GBP
+              - column:
+                  name: amount
+                  valueNumeric: 5000.0000
