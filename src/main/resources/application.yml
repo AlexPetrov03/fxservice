@@ -1,3 +1,73 @@
 spring:
   application:
     name: fxservice
+  datasource:
+    url: jdbc:h2:mem:fxdb;DB_CLOSE_DELAY=-1;MODE=PostgreSQL
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+  h2:
+    console:
+      enabled: false
+  cache:
+    type: caffeine
+
+fx:
+  provider:
+    base-url: https://api.frankfurter.dev/v1
+    connect-timeout: 2s
+    read-timeout: 3s
+  cache:
+    ttl: 10m
+    max-size: 500
+  money:
+    amount-scale: 2
+    rate-scale: 8
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+server:
+  error:
+    include-stacktrace: never
+    include-message: always
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+---
+spring:
+  config:
+    activate:
+      on-profile: postgres
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/fxdb}
+    username: ${SPRING_DATASOURCE_USERNAME:fx}
+    password: ${SPRING_DATASOURCE_PASSWORD:fx}
+    driver-class-name: org.postgresql.Driver
+  h2:
+    console:
+      enabled: false
+
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+  h2:
+    console:
+      enabled: true
