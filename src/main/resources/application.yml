@@ -33,6 +33,8 @@ fx:
   money:
     amount-scale: 2
     rate-scale: 8
+  conversion:
+    max-rate-age: 60s
 
 springdoc:
   swagger-ui:

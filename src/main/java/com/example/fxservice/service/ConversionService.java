@@ -24,6 +24,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HexFormat;
@@ -53,6 +54,7 @@ public class ConversionService {
     private final RateService rateService;
     private final ObjectMapper objectMapper;
     private final int amountScale;
+    private final Duration maxRateAge;
 
     public ConversionService(ClientRepository clientRepository,
                              BalanceRepository balanceRepository,
@@ -68,6 +70,7 @@ public class ConversionService {
         this.rateService = rateService;
         this.objectMapper = objectMapper;
         this.amountScale = properties.money().amountScale();
+        this.maxRateAge = properties.conversion().maxRateAge();
     }
 
     @Transactional
@@ -85,10 +88,15 @@ public class ConversionService {
             return replay.get();
         }
 
-        // Fetch the rate before taking any DB lock so a slow provider never holds a
-        // balance lock. On the rare race where a replay is only detected after the
-        // lock below, this rate call was a cache-backed no-op.
-        BigDecimal rate = rateService.getRate(sourceCurrency, targetCurrency).rate();
+        // Fetch the rate before locking any balance row, so a slow provider never
+        // holds a DB lock. A conversion moves money, so it won't commit on a rate
+        // older than fx.conversion.max-rate-age (the read-only /rates path tolerates
+        // the full cache TTL); a stale cached quote is refreshed here first.
+        RateService.Quote quote = rateService.getRate(sourceCurrency, targetCurrency);
+        if (Duration.between(quote.fetchedAt(), Instant.now()).compareTo(maxRateAge) > 0) {
+            quote = rateService.refreshRate(sourceCurrency, targetCurrency);
+        }
+        BigDecimal rate = quote.rate();
 
         // Lock both balance rows in canonical currency order to avoid deadlocks.
         List<String> lockOrder = Stream.of(sourceCurrency, targetCurrency).sorted().toList();

@@ -206,10 +206,24 @@ after topping up rather than being pinned to a stale failure.
 ### Caching
 
 Rates are cached in Caffeine keyed by `from->to` with a **TTL of 10 minutes**
-(`fx.cache.ttl`). Invalidation is **purely TTL-based**: FX rates move
-continuously and there is no push/invalidation signal from the provider, so a
-short expiry is the honest, simple choice — it bounds staleness without trying to
-guess when a rate changed. TTL and size are configurable.
+(`fx.cache.ttl`). Eviction is **TTL-based** (Caffeine `expireAfterWrite`):
+FX rates move continuously and there is no push/invalidation signal from the provider,
+so a short expiry is the honest, simple choice – it bounds staleness on the read path
+without trying to guess when a rate changed. The conversion path additionally forces
+a refresh below a tighter bound (see **Rate freshness** below). TTL and size are configurable.
+
+### Rate freshness (conversion path)
+
+The cache TTL is a read-side convenience: the `GET /rates` endpoint may serve a
+quote up to the full TTL old, which is fine for display. A **conversion moves money**,
+so it holds itself to a stricter bound – `fx.conversion.max-rate-age` (default **60s**).
+Before a conversion commits it checks the cached quote's `fetchedAt`; if the quote is older
+than that bound it is **refreshed from the provider** (and the cache updated) so the
+money-moving path never executes on a rate staler than the policy allows. This makes
+staleness a **deliberate, configurable choice** rather than a side effect of the display
+cache: keep `max-rate-age` below `cache.ttl` to get a slow-moving display cache and a tight
+conversion bound at the same time. The refresh still happens *before* any balance row
+is locked, so it never holds a DB lock.
 
 ### Provider integration
 

@@ -7,6 +7,7 @@ import com.example.fxservice.util.MoneyMath;
 import java.math.BigDecimal;
 import java.time.Instant;
 
+import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
@@ -28,6 +29,20 @@ public class RateService {
 
     @Cacheable(cacheNames = CacheConfig.RATES_CACHE, key = "#from + '->' + #to")
     public Quote getRate(String from, String to) {
+        return fetch(from, to);
+    }
+
+    /**
+     * Fetches a fresh quote from the provider and replaces the cached entry,
+     * regardless of whether an entry already exists. Used by the conversion
+     * path to bound rate age below the cache TTL.
+     */
+    @CachePut(cacheNames = CacheConfig.RATES_CACHE, key = "#from + '->' + #to")
+    public Quote refreshRate(String from, String to) {
+        return fetch(from, to);
+    }
+
+    private Quote fetch(String from, String to){
         BigDecimal rate = MoneyMath.normalize(rateProvider.getRate(from, to), rateScale);
         return new Quote(rate, Instant.now());
     }
