@@ -299,3 +299,21 @@ mvn test
 The service itself also runs against **real PostgreSQL** via `docker compose`
 (the `postgres` profile), so the same schema and logic are exercised on Postgres
 end-to-end.
+
+---
+
+## What I'd do next
+
+- **Provider resilience.** Wrap the FX call in a retry-with-backoff and a circuit breaker
+  (e.g. Resilience4j). Today a transient blip surfaces as a `503`; a short retry would
+  absorb most, and a breaker would fail fast during a sustained outage instead
+  of queuing on the read timeout.
+- **A second provider** The `FxRateProvider` interface abstraction already isolates the
+  vendor; I'd add a second adapter (e.g. exchangerate.host) and a config switch,
+  to enable failover between providers.
+- **Observability.** Expose Micrometer metrics (a Prometheus endpoint), add a request
+  correlation id to logs, and record conversion counts, provider latency, and cache hit
+  ratio. Right now only `health` and `info` are exposed.
+- **Idempotency retention.** Add a scheduled cleanup (or DB TTL) for old `idempotency_record`
+  rows so the table doesn't grow unbounded, and document the retention
+  window as the formal "persistence window".
