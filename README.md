@@ -264,6 +264,7 @@ mvn test
   logic (`ConversionServiceTest`) — happy-path debit/credit, insufficient funds,
   idempotency replay, unknown client, missing balance) with the repositories and
   provider mocked.
+- **Integration test** (`ConversionIntegrationTest`) — end-to-end through the full Spring context (`MockMvc`) against a **real PostgreSQL** database via **Testcontainers**, with Liquibase applying the production migrations and seed data. Only the rate provider is stubbed. Covers the happy path, idempotent replay (no double-debit), a `409` key conflict, a `422` insufficient-funds, 404s, validation `400`s, and the rates endpoint — validating the schema, dialect, and `SELECT ... FOR UPDATE` locking on the production engine. **Requires Docker.**
 - **Concurrency test** (`ConcurrentConversionTest`) substantiates the
   pessimistic-lock guarantee: two simultaneous 6,000 USD conversions for a client
   holding 10,000 USD resolve to exactly one success and one insufficient-funds
