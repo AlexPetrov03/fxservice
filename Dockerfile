@@ -21,8 +21,18 @@ WORKDIR /app
 # Create an unprivileged user to run the service.
 RUN groupadd --system app && useradd --system --gid app --home /app app
 
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY --from=build /workspace/app.jar app.jar
 
 USER app
 EXPOSE 8080
+
+# Report readiness (process up AND database reachable) to the orchestrator.
+# start-period covers JVM + Liquibase startup.
+HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
+    CMD curl -fsS http://localhost:8080/actuator/health/readiness || exit 1
+
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]
