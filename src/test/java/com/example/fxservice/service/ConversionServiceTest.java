@@ -59,7 +59,8 @@ class ConversionServiceTest {
         FxProperties properties = new FxProperties(
                 new FxProperties.Provider("http://localhost", Duration.ofSeconds(1), Duration.ofSeconds(1)),
                 new FxProperties.Cache(Duration.ofMinutes(1), 100L),
-                new FxProperties.Money(2, 8));
+                new FxProperties.Money(2, 8),
+                new FxProperties.Conversion(Duration.ofSeconds(60)));
         service = new ConversionService(clientRepository, balanceRepository, conversionRepository,
                 idempotencyRepository, rateService, objectMapper, properties);
     }
@@ -144,5 +145,47 @@ class ConversionServiceTest {
 
         assertThatThrownBy(() -> service.convert(CLIENT, "USD", "EUR", new BigDecimal("10"), null))
                 .isInstanceOf(BalanceNotFoundException.class);
+    }
+
+    @Test
+    void staleCachedRateIsRefreshedBeforeConverting() {
+        Balance usd = new Balance(CLIENT, "USD", new BigDecimal("10000.0000"));
+        Balance eur = new Balance(CLIENT, "EUR", new BigDecimal("8000.0000"));
+        when(clientRepository.existsById(CLIENT)).thenReturn(true);
+        // Cached quote is 2 minutes old, past the 60s conversion freshness bound.
+        when(rateService.getRate("USD", "EUR"))
+                .thenReturn(new RateService.Quote(new BigDecimal("0.80"), Instant.now().minusSeconds(120)));
+        when(rateService.refreshRate("USD", "EUR"))
+                .thenReturn(new RateService.Quote(new BigDecimal("0.90"), Instant.now()));
+        when(balanceRepository.findForUpdate(CLIENT, "USD")).thenReturn(Optional.of(usd));
+        when(balanceRepository.findForUpdate(CLIENT, "EUR")).thenReturn(Optional.of(eur));
+        when(balanceRepository.findByClientIdOrderByCurrencyAsc(CLIENT)).thenReturn(List.of(eur, usd));
+
+        ConversionResponse response =
+                service.convert(CLIENT, "USD", "EUR", new BigDecimal("100.00"), null);
+
+        verify(rateService).refreshRate("USD", "EUR");
+        // The refreshed 0.90 rate is used, not the stale 0.80.
+        assertThat(response.rate()).isEqualByComparingTo("0.90");
+        assertThat(response.targetAmount()).isEqualByComparingTo("90.00");
+    }
+
+    @Test
+    void freshCachedRateIsUsedWithoutRefreshing() {
+        Balance usd = new Balance(CLIENT, "USD", new BigDecimal("10000.0000"));
+        Balance eur = new Balance(CLIENT, "EUR", new BigDecimal("8000.0000"));
+        when(clientRepository.existsById(CLIENT)).thenReturn(true);
+        // Cached quote is well within the 60s bound.
+        when(rateService.getRate("USD", "EUR"))
+                .thenReturn(new RateService.Quote(new BigDecimal("0.90"), Instant.now().minusSeconds(5)));
+        when(balanceRepository.findForUpdate(CLIENT, "USD")).thenReturn(Optional.of(usd));
+        when(balanceRepository.findForUpdate(CLIENT, "EUR")).thenReturn(Optional.of(eur));
+        when(balanceRepository.findByClientIdOrderByCurrencyAsc(CLIENT)).thenReturn(List.of(eur, usd));
+
+        ConversionResponse response =
+                service.convert(CLIENT, "USD", "EUR", new BigDecimal("100.00"), null);
+
+        verify(rateService, never()).refreshRate(any(), any());
+        assertThat(response.rate()).isEqualByComparingTo("0.90");
     }
 }
