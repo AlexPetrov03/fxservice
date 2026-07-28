@@ -17,6 +17,7 @@
     <properties>
         <java.version>17</java.version>
         <springdoc.version>2.8.9</springdoc.version>
+        <api.version>1.44</api.version>
     </properties>
 
     <dependencies>
@@ -100,7 +101,7 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
                     <systemPropertyVariables>
-                        <api.version>1.44</api.version>
+                        <api.version>${api.version}</api.version>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>
